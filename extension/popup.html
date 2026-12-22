@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SessionShield Guard</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <h1>SessionShield Guard</h1>
+        <p class="subtitle">DevTools &amp; Session Protection</p>
+      </div>
+    </div>
+    <span id="statusBadge" class="badge active">ACTIVE</span>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <div class="label">Block Inspect / F12</div>
+        <div class="hint">Blocks F12, Ctrl+Shift+I/J/C, Ctrl+U</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="toggleEnabled" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="row">
+      <div>
+        <div class="label">Block Right-Click Menu</div>
+        <div class="hint">Prevents right-click &rarr; Inspect</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="toggleContextMenu" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="row">
+      <div class="label">Protection Scope</div>
+      <select id="blockMode">
+        <option value="listed">Protected Sites Only</option>
+        <option value="all">All Websites</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-title">Site Lock &amp; PIN</div>
+    <div class="pin-row">
+      <input type="password" id="pinInput" placeholder="Set PIN (4+ chars)" />
+      <button id="savePinBtn" class="btn secondary">Save</button>
+    </div>
+    <div class="row compact">
+      <div class="hint">Auto-lock idle timer (min)</div>
+      <input type="number" id="autoLockInput" min="0" max="240" class="num-input" />
+    </div>
+    <button id="lockBtn" class="btn primary full">Lock Protected Sites Now</button>
+  </section>
+
+  <section class="card">
+    <div class="section-title">Protected Domains</div>
+    <div class="pin-row">
+      <input type="text" id="domainInput" placeholder="e.g. instagram.com" />
+      <button id="addDomainBtn" class="btn secondary">Add</button>
+    </div>
+    <ul id="domainList" class="domain-list"></ul>
+  </section>
+
+  <section class="card danger-card">
+    <div class="section-title danger-text">Panic Wipe (Clear Cookies)</div>
+    <p class="hint">Immediately removes session cookies and reloads open tabs.</p>
+    <div class="btn-group">
+      <button id="wipeCurrentBtn" class="btn warning">Wipe Current Site</button>
+      <button id="wipeAllBtn" class="btn danger">Wipe All Protected</button>
+    </div>
+  </section>
+
+  <p class="tip">
+    Tip: For full OS-level blocking (including Chrome/Edge menu), enable
+    <strong>Official Browser Policy</strong> in the SessionShield Desktop app.
+  </p>
+  <div id="statusMsg" class="status-msg"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

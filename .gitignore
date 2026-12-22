@@ -1,0 +1,9 @@
+bin/
+obj/
+publish/
+installer/dist/
+setup.exe
+SessionShield-Extension.zip
+*.user
+*.suo
+.vs/
