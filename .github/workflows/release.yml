@@ -56,7 +56,7 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/* ]]; then
             echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
           else
-            echo "tag=v1.0.0-${{ github.run_number }}" >> $GITHUB_OUTPUT
+            echo "tag=v1.1.0-${{ github.run_number }}" >> $GITHUB_OUTPUT
           fi
 
       - name: Publish GitHub Release

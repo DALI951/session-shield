@@ -17,72 +17,103 @@
     <span id="statusBadge" class="badge active">ACTIVE</span>
   </header>
 
-  <section class="card">
-    <div class="row">
-      <div>
-        <div class="label">Block Inspect / F12</div>
-        <div class="hint">Blocks F12, Ctrl+Shift+I/J/C, Ctrl+U</div>
+  <!-- PIN GATE (shown whenever a PIN is set until unlocked) -->
+  <section id="pinGate" class="card gate-card hidden">
+    <div class="gate-icon">&#128274;</div>
+    <h2>Popup Locked</h2>
+    <p class="hint">Enter your PIN to view or change settings.</p>
+    <form id="gateForm" class="gate-form">
+      <input type="password" id="gatePinInput" placeholder="Enter PIN" autocomplete="off" />
+      <button type="submit" class="btn primary full">Unlock Settings</button>
+    </form>
+    <button id="quickLockSitesBtn" class="btn secondary full" style="margin-top:8px;">Lock Protected Sites Now</button>
+    <div id="gateErr" class="status-msg error"></div>
+  </section>
+
+  <!-- MAIN SETTINGS PANEL -->
+  <div id="mainPanel">
+    <section class="card">
+      <div class="row">
+        <div>
+          <div class="label">Block Inspect / F12</div>
+          <div class="hint">Blocks F12, Ctrl+Shift+I/J/C, Ctrl+U</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleEnabled" />
+          <span class="slider"></span>
+        </label>
       </div>
-      <label class="switch">
-        <input type="checkbox" id="toggleEnabled" />
-        <span class="slider"></span>
-      </label>
-    </div>
 
-    <div class="row">
-      <div>
-        <div class="label">Block Right-Click Menu</div>
-        <div class="hint">Prevents right-click &rarr; Inspect</div>
+      <div class="row">
+        <div>
+          <div class="label">Block Right-Click Menu</div>
+          <div class="hint">Prevents right-click &rarr; Inspect</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleContextMenu" />
+          <span class="slider"></span>
+        </label>
       </div>
-      <label class="switch">
-        <input type="checkbox" id="toggleContextMenu" />
-        <span class="slider"></span>
-      </label>
-    </div>
 
-    <div class="row">
-      <div class="label">Protection Scope</div>
-      <select id="blockMode">
-        <option value="listed">Protected Sites Only</option>
-        <option value="all">All Websites</option>
-      </select>
-    </div>
-  </section>
+      <div class="row">
+        <div>
+          <div class="label">Lock Extensions Page</div>
+          <div class="hint">Requires PIN for chrome://extensions</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleLockExtPage" />
+          <span class="slider"></span>
+        </label>
+      </div>
 
-  <section class="card">
-    <div class="section-title">Site Lock &amp; PIN</div>
-    <div class="pin-row">
-      <input type="password" id="pinInput" placeholder="Set PIN (4+ chars)" />
-      <button id="savePinBtn" class="btn secondary">Save</button>
-    </div>
-    <div class="row compact">
-      <div class="hint">Auto-lock idle timer (min)</div>
-      <input type="number" id="autoLockInput" min="0" max="240" class="num-input" />
-    </div>
-    <button id="lockBtn" class="btn primary full">Lock Protected Sites Now</button>
-  </section>
+      <div class="row">
+        <div class="label">Protection Scope</div>
+        <select id="blockMode">
+          <option value="listed">Protected Sites Only</option>
+          <option value="all">All Websites</option>
+        </select>
+      </div>
+    </section>
 
-  <section class="card">
-    <div class="section-title">Protected Domains</div>
-    <div class="pin-row">
-      <input type="text" id="domainInput" placeholder="e.g. instagram.com" />
-      <button id="addDomainBtn" class="btn secondary">Add</button>
-    </div>
-    <ul id="domainList" class="domain-list"></ul>
-  </section>
+    <section class="card">
+      <div class="section-title">Site Lock &amp; PIN</div>
+      <div id="currentPinWrap" class="pin-row hidden">
+        <input type="password" id="currentPinInput" placeholder="Current PIN (required)" />
+      </div>
+      <div class="pin-row">
+        <input type="password" id="pinInput" placeholder="Set PIN (4+ chars)" />
+        <button id="savePinBtn" class="btn secondary">Save</button>
+      </div>
+      <div class="row compact">
+        <div class="hint">Auto-lock idle timer (min)</div>
+        <input type="number" id="autoLockInput" min="0" max="240" class="num-input" />
+      </div>
+      <button id="lockBtn" class="btn primary full">Lock Protected Sites Now</button>
+    </section>
 
-  <section class="card danger-card">
-    <div class="section-title danger-text">Panic Wipe (Clear Cookies)</div>
-    <p class="hint">Immediately removes session cookies and reloads open tabs.</p>
-    <div class="btn-group">
-      <button id="wipeCurrentBtn" class="btn warning">Wipe Current Site</button>
-      <button id="wipeAllBtn" class="btn danger">Wipe All Protected</button>
-    </div>
-  </section>
+    <section class="card">
+      <div class="section-title">Protected Domains</div>
+      <div class="pin-row">
+        <input type="text" id="domainInput" placeholder="e.g. instagram.com" />
+        <button id="addDomainBtn" class="btn secondary">Add</button>
+      </div>
+      <ul id="domainList" class="domain-list"></ul>
+    </section>
+
+    <section class="card danger-card">
+      <div class="section-title danger-text">Panic Wipe (Clear Cookies)</div>
+      <p class="hint">Immediately removes session cookies and reloads open tabs.</p>
+      <div class="btn-group">
+        <button id="wipeCurrentBtn" class="btn warning">Wipe Current Site</button>
+        <button id="wipeAllBtn" class="btn danger">Wipe All Protected</button>
+      </div>
+    </section>
+  </div>
 
   <p class="tip">
-    Tip: For full OS-level blocking (including Chrome/Edge menu), enable
-    <strong>Official Browser Policy</strong> in the SessionShield Desktop app.
+    Tip: To stop toolbar 3-dots removal, enable <strong>Extensions Page Lock</strong>,
+    <strong>Disable Incognito/Guest</strong>, or paste an Unlisted Web Store ID in
+    <strong>SessionShield Desktop</strong>.
   </p>
   <div id="statusMsg" class="status-msg"></div>
 

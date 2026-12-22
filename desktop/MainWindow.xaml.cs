@@ -92,10 +92,24 @@ public partial class MainWindow : Window
 
         _suppressCheckEvent = true;
         RemoteDebugCheckBox.IsChecked = _config.BlockRemoteDebugging;
+        DisableIncognitoCheckBox.IsChecked = _config.DisableIncognito;
+        DisableGuestCheckBox.IsChecked = _config.DisableGuestAndNewProfiles;
+        BlockExtPageCheckBox.IsChecked = _config.BlockExtensionsPage;
+        ForceInstallIdBox.Text = _config.ForceInstallExtensionId;
         _suppressCheckEvent = false;
 
         RefreshBrowserList();
         StatusText.Text = statusMessage;
+    }
+
+    private void SaveOptionsFromUi()
+    {
+        _config.BlockRemoteDebugging = RemoteDebugCheckBox.IsChecked == true;
+        _config.DisableIncognito = DisableIncognitoCheckBox.IsChecked == true;
+        _config.DisableGuestAndNewProfiles = DisableGuestCheckBox.IsChecked == true;
+        _config.BlockExtensionsPage = BlockExtPageCheckBox.IsChecked == true;
+        _config.ForceInstallExtensionId = ForceInstallIdBox.Text.Trim();
+        ConfigService.Save(_config);
     }
 
     private void RefreshBrowserList()
@@ -103,21 +117,21 @@ public partial class MainWindow : Window
         BrowserListControl.ItemsSource = BrowserPolicyService.GetStatuses();
     }
 
-    private void RemoteDebugCheckBox_Changed(object sender, RoutedEventArgs e)
+    private void PolicyOption_Changed(object sender, RoutedEventArgs e)
     {
         if (_suppressCheckEvent) return;
-        _config.BlockRemoteDebugging = RemoteDebugCheckBox.IsChecked == true;
-        ConfigService.Save(_config);
-        StatusText.Text = "Saved Remote Debugging setting. Click Lock All or toggle a browser to apply.";
+        SaveOptionsFromUi();
+        StatusText.Text = "Policy options saved. Click 'Lock All Browsers' to apply them.";
     }
 
     private void LockAllButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            BrowserPolicyService.SetAllBrowsersBlocked(true, _config.BlockRemoteDebugging);
+            SaveOptionsFromUi();
+            BrowserPolicyService.SetAllBrowsersBlocked(true, _config);
             RefreshBrowserList();
-            StatusText.Text = "Locked DevTools for all supported browsers. Restart open browsers to apply.";
+            StatusText.Text = "Applied all hardening policies. Restart open browsers for changes to take effect.";
         }
         catch (Exception ex)
         {
@@ -129,9 +143,10 @@ public partial class MainWindow : Window
     {
         try
         {
-            BrowserPolicyService.SetAllBrowsersBlocked(false, _config.BlockRemoteDebugging);
+            SaveOptionsFromUi();
+            BrowserPolicyService.SetAllBrowsersBlocked(false, _config);
             RefreshBrowserList();
-            StatusText.Text = "Unlocked DevTools for all browsers. Restart open browsers to apply.";
+            StatusText.Text = "Unlocked all browser policies. Restart open browsers for changes to take effect.";
         }
         catch (Exception ex)
         {
@@ -144,14 +159,15 @@ public partial class MainWindow : Window
         if (sender is not Button btn || btn.Tag is not string id) return;
         try
         {
+            SaveOptionsFromUi();
             var statuses = BrowserPolicyService.GetStatuses();
             var target = statuses.FirstOrDefault(b => b.Id == id);
             if (target == null) return;
 
             bool newBlockedState = !target.IsDevToolsBlocked;
-            BrowserPolicyService.SetBrowserBlocked(id, newBlockedState, _config.BlockRemoteDebugging);
+            BrowserPolicyService.SetBrowserBlocked(id, newBlockedState, _config);
             RefreshBrowserList();
-            StatusText.Text = $"{target.Name}: DevTools {(newBlockedState ? "LOCKED" : "UNLOCKED")}. Restart {target.Name} to apply.";
+            StatusText.Text = $"{target.Name}: {(newBlockedState ? "LOCKED" : "UNLOCKED")}. Restart {target.Name} to apply.";
         }
         catch (Exception ex)
         {

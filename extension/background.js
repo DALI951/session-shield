@@ -4,6 +4,7 @@ const DEFAULT_SETTINGS = {
   blockContextMenu: true,
   blockViewSource: true,
   blockSavePage: true,
+  lockExtensionsPage: true,
   locked: false,
   pinHash: "",
   autoLockMinutes: 10,
@@ -20,9 +21,35 @@ const DEFAULT_SETTINGS = {
   ]
 };
 
+const BLOCKED_EXTENSION_PAGE_PREFIXES = [
+  "chrome://extensions",
+  "edge://extensions",
+  "brave://extensions",
+  "opera://extensions",
+  "vivaldi://extensions",
+  "about:addons"
+];
+
+let extensionsPageUnlockedUntil = 0;
+
 async function getSettings() {
   const data = await chrome.storage.local.get(DEFAULT_SETTINGS);
   return { ...DEFAULT_SETTINGS, ...data };
+}
+
+function publicSettings(settings) {
+  return {
+    enabled: Boolean(settings.enabled),
+    blockMode: settings.blockMode || "listed",
+    blockContextMenu: Boolean(settings.blockContextMenu),
+    blockViewSource: Boolean(settings.blockViewSource),
+    blockSavePage: Boolean(settings.blockSavePage),
+    lockExtensionsPage: settings.lockExtensionsPage !== false,
+    locked: Boolean(settings.locked),
+    autoLockMinutes: settings.autoLockMinutes ?? 10,
+    protectedDomains: Array.isArray(settings.protectedDomains) ? settings.protectedDomains : [],
+    hasPin: Boolean(settings.pinHash)
+  };
 }
 
 function normalizeDomain(input) {
@@ -50,6 +77,34 @@ async function hashPin(pin) {
     .join("");
 }
 
+async function verifyPin(settings, rawPin) {
+  if (!settings.pinHash) return true;
+  const candidate = String(rawPin || "").trim();
+  if (!candidate) return false;
+  const hashed = await hashPin(candidate);
+  return hashed === settings.pinHash;
+}
+
+function isExtensionsPageUrl(url) {
+  if (!url) return false;
+  const lower = url.toLowerCase();
+  return BLOCKED_EXTENSION_PAGE_PREFIXES.some((prefix) => lower.startsWith(prefix));
+}
+
+async function guardExtensionsTab(tabId, url) {
+  if (!tabId || !isExtensionsPageUrl(url)) return;
+  const settings = await getSettings();
+  if (!settings.pinHash || !settings.lockExtensionsPage) return;
+  if (Date.now() < extensionsPageUnlockedUntil) return;
+
+  const lockUrl = chrome.runtime.getURL("locked.html") + "?target=" + encodeURIComponent(url);
+  try {
+    await chrome.tabs.update(tabId, { url: lockUrl });
+  } catch (_) {
+    // Ignore if tab closed mid-navigation
+  }
+}
+
 async function wipeCookiesForDomains(domains) {
   const normalized = domains.map(normalizeDomain).filter(Boolean);
   const allCookies = await chrome.cookies.getAll({});
@@ -74,7 +129,6 @@ async function wipeCookiesForDomains(domains) {
     }
   }
 
-  // Reload open tabs on wiped domains so sessions drop immediately
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
     if (!tab.url || !tab.id) continue;
@@ -102,9 +156,21 @@ chrome.runtime.onInstalled.addListener(async () => {
   const current = await chrome.storage.local.get(null);
   if (Object.keys(current).length === 0) {
     await chrome.storage.local.set(DEFAULT_SETTINGS);
+  } else if (current.lockExtensionsPage === undefined) {
+    await chrome.storage.local.set({ lockExtensionsPage: true });
   }
   const settings = await getSettings();
   await resetAutoLockAlarm(settings.autoLockMinutes);
+});
+
+chrome.tabs.onCreated.addListener((tab) => {
+  const url = tab.pendingUrl || tab.url;
+  if (url) guardExtensionsTab(tab.id, url);
+});
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  const url = changeInfo.url || tab.url;
+  if (url) guardExtensionsTab(tabId, url);
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
@@ -112,11 +178,12 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   const settings = await getSettings();
   if (settings.pinHash && !settings.locked) {
     await chrome.storage.local.set({ locked: true });
+    extensionsPageUnlockedUntil = 0;
     chrome.notifications.create({
       type: "basic",
       iconUrl: "icons/icon128.png",
       title: "SessionShield Guard",
-      message: "Protected sites have been auto-locked."
+      message: "Protected sites and Extensions page have been auto-locked."
     });
   }
 });
@@ -126,33 +193,57 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     try {
       if (message.type === "GET_SETTINGS") {
         const settings = await getSettings();
-        sendResponse({ ok: true, settings: { ...settings, hasPin: !!settings.pinHash, pinHash: undefined } });
+        sendResponse({ ok: true, settings: publicSettings(settings) });
+        return;
+      }
+
+      if (message.type === "VERIFY_PIN") {
+        const settings = await getSettings();
+        if (!settings.pinHash) {
+          sendResponse({ ok: true });
+          return;
+        }
+        const valid = await verifyPin(settings, message.pin);
+        sendResponse(valid ? { ok: true } : { ok: false, error: "Incorrect PIN." });
         return;
       }
 
       if (message.type === "UPDATE_SETTINGS") {
+        const settings = await getSettings();
+        if (settings.pinHash) {
+          const valid = await verifyPin(settings, message.adminPin);
+          if (!valid) {
+            sendResponse({ ok: false, error: "PIN required to change settings." });
+            return;
+          }
+        }
         const patch = { ...(message.patch || {}) };
         delete patch.pinHash;
+        delete patch.hasPin;
         await chrome.storage.local.set(patch);
         if (typeof patch.autoLockMinutes === "number") {
           await resetAutoLockAlarm(patch.autoLockMinutes);
         }
-        const settings = await getSettings();
-        sendResponse({ ok: true, settings: { ...settings, hasPin: !!settings.pinHash, pinHash: undefined } });
+        if (patch.lockExtensionsPage === true) {
+          extensionsPageUnlockedUntil = 0;
+        }
+        const updated = await getSettings();
+        sendResponse({ ok: true, settings: publicSettings(updated) });
         return;
       }
 
       if (message.type === "SET_PIN") {
+        const settings = await getSettings();
         const newPin = String(message.pin || "").trim();
         if (newPin.length < 4) {
-          sendResponse({ ok: false, error: "PIN must be at least 4 characters." });
+          sendResponse({ ok: false, error: "New PIN must be at least 4 characters." });
           return;
         }
-        const settings = await getSettings();
-        if (settings.pinHash && message.currentPin !== undefined) {
-          const check = await hashPin(String(message.currentPin || "").trim());
-          if (check !== settings.pinHash) {
-            sendResponse({ ok: false, error: "Current PIN is incorrect." });
+        // STRICT FIX: Whenever a PIN already exists, currentPin is ALWAYS required and verified.
+        if (settings.pinHash) {
+          const currentOk = await verifyPin(settings, message.currentPin);
+          if (!currentOk) {
+            sendResponse({ ok: false, error: "Current PIN is required and must match." });
             return;
           }
         }
@@ -170,8 +261,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           sendResponse({ ok: true });
           return;
         }
-        const check = await hashPin(String(message.pin || "").trim());
-        if (check === settings.pinHash) {
+        const valid = await verifyPin(settings, message.pin);
+        if (valid) {
           await chrome.storage.local.set({ locked: false });
           await resetAutoLockAlarm(settings.autoLockMinutes);
           sendResponse({ ok: true });
@@ -181,12 +272,30 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return;
       }
 
+      if (message.type === "UNLOCK_EXTENSIONS_PAGE") {
+        const settings = await getSettings();
+        if (!settings.pinHash) {
+          extensionsPageUnlockedUntil = Date.now() + 5 * 60 * 1000;
+          sendResponse({ ok: true });
+          return;
+        }
+        const valid = await verifyPin(settings, message.pin);
+        if (!valid) {
+          sendResponse({ ok: false, error: "Incorrect PIN." });
+          return;
+        }
+        extensionsPageUnlockedUntil = Date.now() + 5 * 60 * 1000;
+        sendResponse({ ok: true });
+        return;
+      }
+
       if (message.type === "LOCK_NOW") {
         const settings = await getSettings();
         if (!settings.pinHash) {
           sendResponse({ ok: false, error: "Set a PIN first before locking." });
           return;
         }
+        extensionsPageUnlockedUntil = 0;
         await chrome.storage.local.set({ locked: true });
         sendResponse({ ok: true });
         return;
@@ -194,11 +303,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
       if (message.type === "PANIC_WIPE") {
         const settings = await getSettings();
+        if (settings.pinHash) {
+          const valid = await verifyPin(settings, message.adminPin);
+          if (!valid) {
+            sendResponse({ ok: false, error: "PIN required for Panic Wipe." });
+            return;
+          }
+        }
         const targets = Array.isArray(message.domains) && message.domains.length > 0
           ? message.domains
           : settings.protectedDomains;
         const removed = await wipeCookiesForDomains(targets);
         if (settings.pinHash) {
+          extensionsPageUnlockedUntil = 0;
           await chrome.storage.local.set({ locked: true });
         }
         chrome.notifications.create({

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Extensions Page Locked — SessionShield</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 32px 26px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      font-size: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 0 0 20px; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 15px;
+      text-align: center;
+      letter-spacing: 2px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    input:focus { border-color: #10b981; }
+    button {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #34d399; }
+    .err {
+      min-height: 18px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #f87171;
+    }
+    .note {
+      margin-top: 14px;
+      font-size: 11px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">&#128274;</div>
+    <h1>Extensions Page Locked</h1>
+    <p>SessionShield Guard blocked access to the browser Extensions page. Enter your PIN to unlock it for 5 minutes.</p>
+    <form id="unlockForm">
+      <input id="pinInput" type="password" placeholder="Enter your PIN" autocomplete="off" autofocus />
+      <button type="submit">Unlock Extensions Page</button>
+    </form>
+    <div id="err" class="err"></div>
+    <div class="note">For maximum protection, also enable "Block Extensions Page" and "Disable Incognito" inside the SessionShield Desktop app.</div>
+  </div>
+  <script src="locked.js"></script>
+</body>
+</html>

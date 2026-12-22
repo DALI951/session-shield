@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SessionShield Guard",
-  "version": "1.0.0",
-  "description": "Blocks Inspect/DevTools shortcuts on protected websites, adds a PIN lock overlay, and provides a 1-click session cookie Panic Wipe.",
+  "version": "1.1.0",
+  "description": "Blocks Inspect/DevTools shortcuts on protected websites, locks the Extensions page behind a PIN, requires PIN for all changes, and provides a Panic Wipe.",
   "permissions": [
     "storage",
     "cookies",

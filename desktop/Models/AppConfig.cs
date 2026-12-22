@@ -5,6 +5,10 @@ public class AppConfig
     public string PasswordHash { get; set; } = string.Empty;
     public string PasswordSalt { get; set; } = string.Empty;
     public bool BlockRemoteDebugging { get; set; } = true;
+    public bool BlockExtensionsPage { get; set; } = false;
+    public bool DisableIncognito { get; set; } = true;
+    public bool DisableGuestAndNewProfiles { get; set; } = true;
+    public string ForceInstallExtensionId { get; set; } = string.Empty;
 }
 
 public class BrowserStatus
